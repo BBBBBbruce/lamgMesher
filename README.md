@@ -1,8 +1,8 @@
 # lamgMesher
 
-lamgMesher is a fast, robust, [Python-friendly](docs/GUIDE.md#python-and-numpy) tool for refining tetrahedral meshes.
+lamgMesher is a fast, robust library for generating and refining tetrahedral meshes. You can easily integrate it into [Python](docs/GUIDE.md#python-and-numpy), [C++](docs/GUIDE.md#c-api) or [C](examples/c-client/main.c) projects.
 
-Set a target edge length at each vertex and run on the CPU or with CUDA. Your surface triangles stay fixed.
+To tetrahedralize the volume inside a closed surface mesh, supply a [compatible coarse tetrahedral mesh](docs/GUIDE.md#input-contract) and a target edge length at each of its vertices. Both the CPU and CUDA backends preserve your surface triangles.
 
 [Download v0.5.3](https://github.com/BBBBBbruce/lamgMesher/releases/tag/v0.5.3) · [User guide](docs/GUIDE.md) · [Benchmarks](INITIAL.md)
 
