@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(lamg_c_client LANGUAGES C)
+find_package(lamgMesher 0.5.3 EXACT CONFIG REQUIRED COMPONENTS c)
+add_executable(adapt_c main.c)
+target_compile_features(adapt_c PRIVATE c_std_99)
+target_link_libraries(adapt_c PRIVATE lamgMesher::c)
+enable_testing()
+add_test(NAME c-use COMMAND adapt_c)

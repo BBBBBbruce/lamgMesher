@@ -1,0 +1,34 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+set(lamgMesher_VERSION "@PROJECT_VERSION@")
+set(lamgMesher_CUDA @LAMG_CUDA@)
+set(lamgMesher_OPENMP @LAMG_OPENMP@)
+set(lamgMesher_C_API @LAMG_C_API@)
+set(lamgMesher_core_FOUND FALSE)
+set(lamgMesher_c_FOUND FALSE)
+
+include("${CMAKE_CURRENT_LIST_DIR}/lamgMesherTools.cmake")
+set(lamgMesher_cli_FOUND TRUE)
+if(lamgMesher_C_API)
+  include("${CMAKE_CURRENT_LIST_DIR}/lamgMesherC.cmake")
+  set(lamgMesher_c_FOUND TRUE)
+endif()
+
+# Only the static C++ target needs development dependencies.
+if("core" IN_LIST lamgMesher_FIND_COMPONENTS OR
+   (NOT lamgMesher_FIND_COMPONENTS AND CMAKE_CXX_COMPILER_LOADED))
+  if(NOT CMAKE_CXX_COMPILER_LOADED)
+    set(lamgMesher_NOT_FOUND_MESSAGE "The core component requires a C++ compiler")
+  else()
+    if(lamgMesher_OPENMP)
+      find_dependency(OpenMP COMPONENTS CXX)
+    endif()
+    if(lamgMesher_CUDA)
+      find_dependency(CUDAToolkit)
+    endif()
+    include("${CMAKE_CURRENT_LIST_DIR}/lamgMesherCore.cmake")
+    set(lamgMesher_core_FOUND TRUE)
+  endif()
+endif()
+check_required_components(lamgMesher)
