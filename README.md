@@ -22,6 +22,26 @@ cmake --build build --target lamg-mesh --parallel 4
 
 **Starting from STL?** Use a tool such as Gmsh to create a coarse tetrahedral mesh from the closed surface. Pass that mesh and your target lengths to lamgMesher as an [LMG1 file](docs/GUIDE.md#plain-text-command-line) or [NumPy arrays](docs/GUIDE.md#python-and-numpy).
 
+## How it works
+
+Prepare the seed mesh once and bind the surface triangles you want to keep. You can then [reuse the plan](docs/GUIDE.md#python-and-numpy) to try different target lengths.
+
+![One prepared seed and fixed surface feed two independent refinements, each with its own sizing field.](docs/refinement-plan.png)
+
+- **Predict split quality.** The parent’s volume and two longest edge lengths give the lower of the two child shape scores for any midpoint cut.
+- **Skip finished cells.** The refiner stops revisiting tetrahedra that have no legal cut. Across 50 production parts, this saved a median **80.1% of cell visits** compared with scanning the whole mesh each round.
+
+<details>
+<summary>How do neighboring tetrahedra agree on a split?</summary>
+
+Every tetrahedron sharing an edge must accept the cut and choose it over the other candidates. CPU and CUDA use the same voting rules.
+
+![Split an edge only if it passes every local quality check and every incident tetrahedron chooses it. Otherwise veto or defer the cut.](docs/edge-vote.png)
+
+</details>
+
+[Read the illustrated technical note (2-page PDF)](docs/lamgMesher-v0.5.3.pdf) for the proof, the voting rules and timing results.
+
 ## Comparison with Gmsh and fTetWild
 
 Green cells have an average edge length close to the target. Orange and red cells are too coarse.
@@ -48,3 +68,13 @@ lamgMesher grew out of Zhiyuan Zhang’s work in [Kartic Subr’s Timely Approxi
 Zhiyuan Zhang developed lamgMesher while working at LiftAI in Shanghai.
 
 [liftai2024@gmail.com](mailto:liftai2024@gmail.com) · [MIT + No Claude license](LICENSE) · [Changelog](CHANGELOG.md)
+
+## How to cite
+
+If you use the software, please cite the version you ran.
+
+> Zhiyuan Zhang. 2026. [*lamgMesher*, version 0.5.3](https://github.com/BBBBBbruce/lamgMesher/releases/tag/v0.5.3). Computer software.
+
+If you also use the learned sizing method, please cite [*Learned Adaptive Mesh Generation*](https://arxiv.org/abs/2505.20457).
+
+[BibTeX for both references](docs/citations.bib) · [Software citation metadata](CITATION.cff)
