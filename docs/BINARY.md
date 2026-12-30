@@ -51,4 +51,6 @@ ctest --test-dir "$work/client" --output-on-failure
 
 Use a valid conforming tetrahedral seed. Every boundary vertex must remain in the target surface. A seed surface edge can remain intact or be subdivided by midpoint bisection. Additional vertices in a seed face must form a complete, consistently oriented planar triangulation of that face. The algorithm retains the target triangles. It cannot repair arbitrary CAD or change the surface across a seed edge. The checks do not certify absence of all possible global intersections. Oversized prescribed edges may make the requested sizes infeasible. Use normal coordinate scales and avoid extreme offsets.
 
-See the source distribution for full build instructions, numerical tests, implementation and supported options. The [license](LICENSE) is MIT + No Claude (MITNC-1.0), a source-available license. See [runtime notices](THIRD_PARTY.md).
+See the source distribution for build instructions, numerical tests and implementation details.
+
+lamgMesher is source-available under [MIT + No Claude (MITNC-1.0)](https://github.com/BBBBBbruce/lamgMesher/blob/v0.5.3/LICENSE). Read the [third-party notices](https://github.com/BBBBBbruce/lamgMesher/blob/v0.5.3/THIRD_PARTY.md) before redistributing the binaries. Offline copies of `LICENSE` and `THIRD_PARTY.md` are in the package root.
