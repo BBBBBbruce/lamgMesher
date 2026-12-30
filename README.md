@@ -1,16 +1,38 @@
 # lamgMesher v0.5.3
 
-[Download v0.5.3](https://github.com/BBBBBbruce/lamgMesher/releases/tag/v0.5.3) · [Initial comparisons](INITIAL.md) · [Build](#build-and-run) · [Inputs](#input-contract) · [Status codes](#interpreting-the-result) · [Changes](CHANGELOG.md) · [License](LICENSE)
+[Download v0.5.3](https://github.com/BBBBBbruce/lamgMesher/releases/tag/v0.5.3) · [Build and run](#build-and-run) · [Comparison](#comparison-with-gmsh-and-ftetwild) · [Inputs](#input-contract) · [Status codes](#interpreting-the-result) · [Changes](CHANGELOG.md) · [License](LICENSE)
 
-Adapt a conforming tetrahedral seed to a compatible, fixed triangular surface and a spatially varying target edge length. The C++17 core has a CPU path and an optional CUDA path. It can run without Gmsh, HXT, fTetWild, a FEM framework or Python. Both paths use the same FP64 split and placement rules. Use the [NumPy adapter](lamg_mesh.py) for existing LAMG request files.
+**Adaptive tetrahedral meshing in C++17, with optional CUDA acceleration.** Supply a coarse tetrahedral mesh and a target edge length at each vertex. lamgMesher adapts the interior while preserving the prescribed surface triangles.
 
-**Start with the CPU path.** Choose up to one worker per physical core for the first run. `cpu` uses the host throughout. `cuda` refines on the device and performs placement on the host. `cuda-place` also moves free vertices on the device. In all three modes the host prepares geometry, performs topological cleanup and checks the result. Select the mode explicitly. A CUDA request fails visibly when CUDA is unavailable.
+![Cutaway meshes of a spur gear, a flanged elbow and an impeller, with gold surface triangles and blue interior faces](docs/tetrahedra.png)
 
-![Sections through the synthetic connecting link](docs/link.svg)
+*Spur gear, flanged elbow and impeller. Removing whole tetrahedra exposes the interior faces in blue. The prescribed surface is gold.*
 
-## First run
+**From STL to a tetrahedral mesh.** For these three parts, we used Gmsh to fill each closed STL with a coarse tetrahedral mesh. We then assigned target edge lengths and ran lamgMesher with `--delaunay`. The v0.5.3 command line reads an [`LMG1` request](#plain-text-command-line) and writes a Medit `.mesh` file. If you already have a coarse mesh, you can skip the STL preparation step.
 
-Use a C++17 compiler with OpenMP and a C compiler for the C interface test. The example refines the larger bearing eye of a connecting link. It has two bores, a through slot and a stepped web. The input is synthetic. All commands run from the top of the source tree.
+lamgMesher grew out of Zhiyuan Zhang’s work in [Kartic Subr’s Timely Approximations Group](https://homepages.inf.ed.ac.uk/ksubr/) at the University of Edinburgh. Our paper [*Learned Adaptive Mesh Generation*](https://arxiv.org/abs/2505.20457) describes how to predict a sizing field from a coarse Poisson solution. You can use lamgMesher with a learned or hand-designed field.
+
+**Company contact** · [liftai2024@gmail.com](mailto:liftai2024@gmail.com).
+
+## Comparison with Gmsh and fTetWild
+
+We tested the same requested edge lengths on **50 production parts**. lamgMesher and Gmsh passed geometry checks on all 50. fTetWild timed out on 10 parts and missed the relaxed geometry tolerances on six more. The plot uses the **same 34 parts** for all three tools.
+
+![Median sizing errors, first-percentile dihedral angles and elapsed times for lamgMesher, Gmsh 5.0.0 and fTetWild on 34 parts.](docs/comparison.png)
+
+On these 34 parts, median volume sizing error was **13.23%** for lamgMesher, **14.95%** for fTetWild and **97.24%** for Gmsh. We measured edge lengths inside the volume against the requested field at up to 8,192 sample points per part. fTetWild produced better angles at the low end of the distribution, but changed the surface triangulation. Its sizing errors use only the locations covered by its output.
+
+**Timing.** lamgMesher reused the seed with 12 CPU threads and local Delaunay flips off. Gmsh filled the volume from the surface with 8 threads. Both used warm in-memory calls. The fTetWild command used up to 8 threads and included startup and file I/O.
+
+[Plot data (CSV)](docs/comparison.csv) · [50-part summary, sizing metrics and CPU/CUDA timings](INITIAL.md)
+
+## Build and run
+
+The C++ core runs without Gmsh, fTetWild, a FEM framework or Python. Use CMake 3.20 or newer, a C++17 compiler and OpenMP. The C interface test also needs a C compiler. For serial execution set `-DLAMG_OPENMP=OFF`. All backends use double precision. Avoid fast-math and reassociation when checking agreement.
+
+### First run
+
+Start with the CPU and use up to one worker per physical core. The bundled example refines the larger bearing eye of a connecting link. Run these commands from the top of the source tree.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -24,6 +46,13 @@ python3 -B examples/section.py link.mesh section.svg   # optional, standard libr
 
 The mesh is Medit ASCII. Inspect the JSON on standard error, especially `stop`, `long_boundary`, and `long_interior`. A useful output can retain long edges. See [the input reader](examples/link.py) and [the two-field example](examples/quickstart.py). Neither requires access to any production asset.
 
+For existing LAMG requests, the [Python adapter](lamg_mesh.py) takes NumPy arrays.
+
+```sh
+python3 tests/binding.py build/liblamg.so 12
+python3 examples/quickstart.py build/liblamg.so --threads 4
+```
+
 ### Local Delaunay improvement
 
 Omit the trailing `--delaunay` for the fast path. With it, the host checks each interior face once after vertex placement, then tries bounded 2-to-3 and 3-to-2 flips. The [in-sphere test](src/insphere.hpp) falls back to integer arithmetic on the original binary64 coordinates for near ties. The [flips](src/delaunay.cpp) preserve all vertex positions and prescribed triangles. Each accepted change reduces the number of strict violations, including affected faces outside the cavity. New edges must pass the spacing checks. Shape, volume, connectivity and cell budget limits can prevent a flip.
@@ -32,29 +61,9 @@ The JSON `delaunay` record gives the interior face count, strict violations and 
 
 Use `plan.adapt(h, delaunay=True)` in Python and inspect `stats["delaunay"]`. In C++ pass a `lamg::DelaunayReport` by reference to `plan.adapt_delaunay(h, opts, report)`. In C pass a writable `lm_delaunay_stats*` as the final argument to `lm_adapt_delaunay`. All three backends share this host step.
 
-## Changes since the v5.2 engineering build
+### CPU and CUDA backends
 
-The default path keeps the previous refinement and placement rules. The Delaunay pass is opt-in. It does not repair a missing seed, move a fixed surface or support arbitrary triangle soups.
-
-- Preparation overlaps the oriented face audit with interpolation grid construction. A compact face key has a full-index fallback. Disjoint grid slabs preserve seed order even at a shared face.
-- The CPU refiner uses a smaller collision table, fewer redundant writes in voting and stable parallel incidence lists. Four ordinary placement contributions can share an AVX2 instruction, with the original floating-point reduction order. The [host SIMD code](src/wide.hpp) checks CPU support at run time on x86-64 GCC or Clang builds. Other hosts and stars larger than 64 tetrahedra take the scalar path. Pass `-DLAMG_SIMD=OFF` to compile without this path.
-- The CUDA refiner shares one allocation across five temporary arrays. Device placement separates regular and angle sweeps into specialized kernels. A warp transposes four contributions at a time and keeps its first incident cells for repeated trial positions. All paths retain binary64 arithmetic. The last topological and geometric checks still run on the host.
-- The [precision test](tests/precision.cpp) checks near-threshold cases and compares the vector path to scalar arithmetic. Avoid fast math and fused multiply-add contraction if matching the reference bit patterns matters.
-- The public C ABI remains version 1. `lm_prepare_threads` is an optional extension to `lm_prepare`. Rebuild C++ callers against the new headers. The C++ constructor accepts the worker limit after the maximum cell count. Standalone preparation defaults to one thread. The command line and Python one-call interface pass the requested thread count to preparation.
-
-## Build and run
-
-Use CMake 3.20 or newer and a C++17 compiler. OpenMP is the only required parallel runtime for the multithreaded CPU build. A C compiler is needed for the optional C ABI test. Set `LAMG_OPENMP=OFF` for serial execution. The numerical core uses double precision. Avoid fast-math and reassociation options when checking agreement.
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 6
-ctest --test-dir build --output-on-failure
-build/lamg-mesh cpu examples/seed.lmg 2000000 64 12 > result.mesh
-# Optional Python 3 and NumPy
-python3 tests/binding.py build/liblamg.so 12
-python3 examples/quickstart.py build/liblamg.so --threads 4
-```
+`cpu` uses the host throughout. `cuda` refines on the device and performs placement on the host. `cuda-place` also moves free vertices on the device. In all three modes the host prepares geometry, performs topological cleanup and checks the result. Select the mode explicitly. A CUDA request fails visibly when CUDA is unavailable.
 
 For a Turing device such as the test RTX 2070 SUPER, use compute capability 7.5. Set the architecture to match the target. The CUDA tests require a compatible device and driver. The CPU tests also run in the dual build.
 
@@ -68,6 +77,8 @@ python3 tests/binding.py dual/liblamg.so 12 cuda
 ```
 
 The example above targets the RTX 2070 SUPER. For an RTX 5090 use `-DCMAKE_CUDA_ARCHITECTURES=120` with a toolchain that supports this architecture.
+
+### Minimal build and integration
 
 For a minimal CPU library set `LAMG_OPENMP=OFF`, `LAMG_C_API=OFF` and `LAMG_TESTS=OFF`. A plain C++ build also works.
 

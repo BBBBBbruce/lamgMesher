@@ -1,0 +1,16 @@
+method,parts,threads,interface,metric,unit,p25,median,p75
+lamgMesher,34,12,API,edge_error,percent,13.39645941,14.46228334,15.44583283
+lamgMesher,34,12,API,volume_sizing_error,percent,11.41522016,13.22817967,16.32902355
+lamgMesher,34,12,API,min_dihedral_p01,degree,17.605575,18.53219128,21.76934904
+lamgMesher,34,12,API,elapsed,ms,19.733054,30.91647075,38.406196
+lamgMesher,34,12,API,tetrahedra,count,53236.75,104384.0,138707.5
+Gmsh 5.0.0,34,8,API,edge_error,percent,57.89775178,73.39506556,114.68293135
+Gmsh 5.0.0,34,8,API,volume_sizing_error,percent,58.89810749,97.23960229,146.08059805
+Gmsh 5.0.0,34,8,API,min_dihedral_p01,degree,15.00181464,15.77501248,16.55357697
+Gmsh 5.0.0,34,8,API,elapsed,ms,44.931555,53.08178,62.57447613
+Gmsh 5.0.0,34,8,API,tetrahedra,count,15778.25,18936.0,25080.0
+fTetWild,34,8,CLI,edge_error,percent,13.52242063,14.33924528,15.68204844
+fTetWild,34,8,CLI,volume_sizing_error,percent,10.93930723,14.94707351,49.47891966
+fTetWild,34,8,CLI,min_dihedral_p01,degree,29.25464441,31.399218,33.19238928
+fTetWild,34,8,CLI,elapsed,ms,28537.9031145,68301.6801555,90059.54918125
+fTetWild,34,8,CLI,tetrahedra,count,44417.25,70896.0,121474.0

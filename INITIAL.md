@@ -18,6 +18,12 @@ Both passed geometry checks. All 50 lamgMesher results retained long edges (`gua
 
 **fTetWild.** An earlier CLI run on the same 50 input files returned 40 meshes within the 120 s and 3 GiB per-call limits. Of these, 34 passed the relaxed surface and volume screen. None kept the exact fixed triangulation. Those 34 had a better low-tail mean ratio (0.604 vs 0.369), comparable edge errors (14.34% vs 14.46%) and volume sizing errors of 14.95% vs 13.23% on covered locations. Its median CLI time was 68.30 s, including file I/O. The boundary policies, coverage and timing interfaces differ.
 
+### How to read the three-way plot
+
+The [chart](docs/comparison.png) and [CSV](docs/comparison.csv) restrict every method to the 34 parts that passed the fTetWild screen. The table above uses all 50. For each metric the point is the median across parts and the interval spans the 25th to 75th percentiles. For angles we first take each tetrahedron’s minimum dihedral angle, then the first percentile within each mesh.
+
+On the 34 parts, the median tetrahedron counts were 104,384 for lamgMesher, 18,936 for Gmsh and 70,896 for fTetWild. The methods did different amounts of work. The lamgMesher and Gmsh times exclude creation of the input field and seed. Each fTetWild time is a single command-line run with up to eight threads, including startup and file I/O. The time ratios do not measure a speedup at equal accuracy.
+
 ## Release build · six production parts
 
 The local Delaunay pass reduced strict violations on all six parts. Their median share of interior faces fell from **13.43% to 10.32%**. Coordinates, prescribed triangles and minimum normalized determinant were preserved to numerical precision. The CPU pass raised total time to a median 1.81× the default on the 5950X. It can add tetrahedra. It does not certify a global constrained Delaunay mesh.
