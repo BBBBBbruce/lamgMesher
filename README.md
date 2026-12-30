@@ -1,6 +1,8 @@
 # lamgMesher
 
-lamgMesher refines a tetrahedral mesh while keeping its surface triangles fixed. Choose a target edge length at each vertex, then run on the CPU or with CUDA.
+lamgMesher is a fast, robust, [Python-friendly](docs/GUIDE.md#python-and-numpy) tool for refining tetrahedral meshes.
+
+Set a target edge length at each vertex and run on the CPU or with CUDA. Your surface triangles stay fixed.
 
 [Download v0.5.3](https://github.com/BBBBBbruce/lamgMesher/releases/tag/v0.5.3) · [User guide](docs/GUIDE.md) · [Benchmarks](INITIAL.md)
 
@@ -42,5 +44,7 @@ lamgMesher and Gmsh passed the geometry checks on all 50 parts. The chart compar
 ## Research and contact
 
 lamgMesher grew out of Zhiyuan Zhang’s work in [Kartic Subr’s Timely Approximations Group](https://homepages.inf.ed.ac.uk/ksubr/) at the University of Edinburgh. Our paper [*Learned Adaptive Mesh Generation*](https://arxiv.org/abs/2505.20457) describes how to predict target edge lengths from a coarse Poisson solution.
+
+Zhiyuan Zhang developed lamgMesher while working at LiftAI in Shanghai.
 
 [liftai2024@gmail.com](mailto:liftai2024@gmail.com) · [MIT + No Claude license](LICENSE) · [Changelog](CHANGELOG.md)
