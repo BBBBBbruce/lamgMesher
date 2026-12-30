@@ -24,6 +24,14 @@ The [chart](docs/comparison.png) and [CSV](docs/comparison.csv) restrict every m
 
 On the 34 parts, the median tetrahedron counts were 104,384 for lamgMesher, 18,936 for Gmsh and 70,896 for fTetWild. The methods did different amounts of work. The lamgMesher and Gmsh times exclude creation of the input field and seed. Each fTetWild time is a single command-line run with up to eight threads, including startup and file I/O. The time ratios do not measure a speedup at equal accuracy.
 
+### Part 16 mesh sections
+
+The [side-by-side figure](docs/sizing-section.png) shows the first recorded default CPU mesh from lamgMesher, the first 8-thread Gmsh 5.0.0 mesh and the single fTetWild output for the same requested field. The seed geometry derives from the landscape phone stand in [Thingi10K](https://github.com/Thingi10K/Thingi10K), file 843549, Thing 512350.
+
+The left view in each pair cuts through the middle of the part’s thickness. The right view cuts across the bend at the dashed line. We chose the second plane by taking the largest seed section among 82 evenly spaced candidates across two axes. Every method uses the same two planes and color scale. Each polygon takes the mean of its parent tetrahedron’s six edge lengths divided by the target length at the average of the polygon vertices. A value of 2× means the edges are twice as long as requested on average.
+
+The percentages below the meshes summarize the whole volume. At each sample we divide the containing tetrahedron’s mean edge length by the local target, subtract one and take the absolute value. We report the median as a percentage. Both fixed-surface meshes covered 8,192 samples. The fTetWild surface changed and covered 8,142. For this example we use those same 8,142 samples for all methods. The multi-part chart uses each output’s covered samples and aggregates repeated calls.
+
 ## Release build · six production parts
 
 The local Delaunay pass reduced strict violations on all six parts. Their median share of interior faces fell from **13.43% to 10.32%**. Coordinates, prescribed triangles and minimum normalized determinant were preserved to numerical precision. The CPU pass raised total time to a median 1.81× the default on the 5950X. It can add tetrahedra. It does not certify a global constrained Delaunay mesh.

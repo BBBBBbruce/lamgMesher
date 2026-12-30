@@ -16,7 +16,17 @@ lamgMesher grew out of Zhiyuan Zhang’s work in [Kartic Subr’s Timely Approxi
 
 ## Comparison with Gmsh and fTetWild
 
-We tested the same requested edge lengths on **50 production parts**. lamgMesher and Gmsh passed geometry checks on all 50. fTetWild timed out on 10 parts and missed the relaxed geometry tolerances on six more. The plot uses the **same 34 parts** for all three tools.
+### A closer look at sizing
+
+On this curved phone stand, lamgMesher followed the requested edge lengths more closely and used more tetrahedra. Green marks cells close to the target. Orange and red mark cells with longer edges.
+
+![Sections through the same phone stand. Median volume sizing errors on Part 16 were 15.0% for lamgMesher, 74.1% for Gmsh 5.0.0 and 129.2% for fTetWild.](docs/sizing-section.png)
+
+We selected [Part 16](INITIAL.md#part-16-mesh-sections) to illustrate a large difference in sizing. The percentages measure error throughout the volume at the **8,142 locations covered by all three meshes**. The gap to fTetWild was smaller across the full comparison below.
+
+### Results across parts
+
+We tested the same requested edge lengths on **50 production parts**. lamgMesher and Gmsh passed geometry checks on all 50. fTetWild timed out on 10 parts and missed the relaxed geometry tolerances on six more. The chart uses the **same 34 parts** for all three tools.
 
 ![Median sizing errors, first-percentile dihedral angles and elapsed times for lamgMesher, Gmsh 5.0.0 and fTetWild on 34 parts.](docs/comparison.png)
 
