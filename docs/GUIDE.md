@@ -6,7 +6,7 @@ Run the source examples from the repository root. If you downloaded the Linux bi
 
 - **Build** · [CPU](#build-and-run) · [CUDA](#cpu-and-cuda-backends) · [Install and link](#install-and-link)
 - **Use your mesh** · [Input arrays](#input-contract) · [Command line](#plain-text-command-line) · [Python](#python-and-numpy) · [C++](#c-api) · [C](../lamg_c.h)
-- **Check the output** · [Status codes](#interpreting-the-result) · [Local Delaunay improvement](#local-delaunay-improvement) · [Algorithm](#algorithm-and-source-map)
+- **Check the output** · [Status codes](#interpreting-the-result) · [Local Delaunay improvement](#local-delaunay-improvement) · [Before an FEM solve](#before-an-fem-solve) · [Algorithm](#algorithm-and-source-map)
 
 ## Build and run
 
@@ -39,11 +39,33 @@ python3 examples/quickstart.py build/liblamg.so --threads 4
 
 ### Local Delaunay improvement
 
-Omit the trailing `--delaunay` for the fast path. With it, the host checks each interior face once after vertex placement, then tries bounded 2-to-3 and 3-to-2 flips. The [in-sphere test](../src/insphere.hpp) falls back to integer arithmetic on the original binary64 coordinates for near ties. The [flips](../src/delaunay.cpp) preserve all vertex positions and prescribed triangles. Each accepted change reduces the number of strict violations, including affected faces outside the cavity. New edges must pass the spacing checks. Shape, volume, connectivity and cell budget limits can prevent a flip.
+Omit the trailing `--delaunay` for the fast path. With it, the host checks every interior face after vertex placement. Suppose two tetrahedra share triangle ABC and have opposite vertices P and Q. If Q lies strictly inside the sphere through A, B, C and P, the face violates the local Delaunay condition. A point on the sphere counts as a legal tie. Near ties, the [in-sphere test](../src/insphere.hpp) falls back to exact integer arithmetic on the stored binary64 coordinates.
 
-The JSON `delaunay` record gives the interior face count, strict violations and co-spherical ties before and after the pass. For example, on the bundled link the strict violation count falls from 6,699 of 51,856 faces (12.92%) to 4,833 of 55,248 faces (8.75%). Exact ties count as locally legal. The share is a local diagnostic. The algorithm can leave violations and offers no global constrained Delaunay guarantee. The extra pass takes time and can increase the tetrahedron count. Partial results and strict subdivisions (`sweeps=0`) receive only the audit.
+![Two tetrahedra sharing ABC become three around PQ. In a separate six-part test, the median share of violating interior faces fell from 13.43% to 10.32%.](delaunay-flip.png)
+
+The mesher tries [2-to-3 and 3-to-2 flips](../src/delaunay.cpp#L176-L260) for up to 16 passes. The vertices and prescribed surface triangles stay fixed. A flip must reduce the **number** of strict violations across all affected faces, including those shared with neighboring cells outside the changed region. It must preserve orientation and volume within tolerance, respect the cell budget and pass the shape checks. A new edge must also fit the sizing field. The mesher rechecks the final mesh after any flips. Partial results and strict subdivisions (`sweeps=0`) receive only the audit.
+
+**Reading the report.** The JSON `delaunay` record gives the interior face count, strict violations and co-spherical ties before and after the pass. A flip can change the number of faces, so divide each count by its own denominator. On the bundled link, violations fall from 6,699 of 51,856 faces (12.92%) to 4,833 of 55,248 (8.75%). In [six production parts](../INITIAL.md#release-build--six-production-parts) the count fell on all six and remained positive on all six. The pass can add tetrahedra and costs extra time.
 
 Use `plan.adapt(h, delaunay=True)` in Python and inspect `stats["delaunay"]`. In C++ pass a `lamg::DelaunayReport` by reference to `plan.adapt_delaunay(h, opts, report)`. In C pass a writable `lm_delaunay_stats*` as the final argument to `lm_adapt_delaunay`. All three backends share this host step.
+
+### Before an FEM solve
+
+With a [prepared plan and a target field](#python-and-numpy), check both the face audit and the worst element shape.
+
+```python
+points, cells, stats = plan.adapt(h, delaunay=True)
+audit = stats["delaunay"]
+for stage in ("before", "after"):
+    count = audit[f"{stage}_violations"]
+    faces = audit[f"{stage}_interior"]
+    print(stage, count, "violations among", faces, "interior faces")
+print(stats["stop"], "minimum normalized determinant", stats["min_quality"])
+```
+
+- **Delaunay condition.** A positive `after_violations` means some faces still fail. Zero means every tested interior face passed. The local pass offers no global constrained Delaunay guarantee.
+- **Element shape.** Even a Delaunay mesh can contain [slivers](https://pub.ista.ac.at/~edels/Papers/2002-03-ExperimentalSliverExudation.pdf). Inspect small dihedral angles and the minimum normalized determinant (six times volume divided by the longest edge length cubed). During a flip, the new local minimum dihedral angle must at least match the smaller of the old local minimum and 10°. The mean ratio uses the same rule with 0.30. These checks allow existing poor elements to remain.
+- **Solution quality.** Shape and size affect [FEM interpolation and stiffness matrix conditioning](https://people.eecs.berkeley.edu/~jrs/papers/elemj.pdf). Check the residual of your linear solve and verify that the quantity you care about stabilizes under refinement. The face counts alone cannot predict either outcome.
 
 ### CPU and CUDA backends
 

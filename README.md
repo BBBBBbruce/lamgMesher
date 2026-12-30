@@ -40,7 +40,9 @@ Every tetrahedron sharing an edge must accept the cut and choose it over the oth
 
 </details>
 
-[Read the illustrated technical note (2-page PDF)](docs/lamgMesher-v0.5.3.pdf) for the proof, the voting rules and timing results.
+**Before an FEM solve**, use [`--delaunay`](docs/GUIDE.md#local-delaunay-improvement) to check every interior face and try local flips without moving vertices. The pass cannot guarantee a fully Delaunay mesh. [Inspect `after_violations` and check for nearly flat tetrahedra](docs/GUIDE.md#before-an-fem-solve).
+
+[Read the illustrated technical note (2-page PDF)](docs/lamgMesher-v0.5.3.pdf) for the proof, the voting rules, timing results and Delaunay checks.
 
 ## Comparison with Gmsh and fTetWild
 
