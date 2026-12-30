@@ -1,6 +1,6 @@
 # lamgMesher v0.5.3
 
-[Build](#build-and-run) · [Inputs](#input-contract) · [Status codes](#interpreting-the-result) · [Changes](CHANGELOG.md) · [License](LICENSE)
+[Download v0.5.3](https://github.com/BBBBBbruce/lamgMesher/releases/tag/v0.5.3) · [Initial comparisons](INITIAL.md) · [Build](#build-and-run) · [Inputs](#input-contract) · [Status codes](#interpreting-the-result) · [Changes](CHANGELOG.md) · [License](LICENSE)
 
 Adapt a conforming tetrahedral seed to a compatible, fixed triangular surface and a spatially varying target edge length. The C++17 core has a CPU path and an optional CUDA path. It can run without Gmsh, HXT, fTetWild, a FEM framework or Python. Both paths use the same FP64 split and placement rules. Use the [NumPy adapter](lamg_mesh.py) for existing LAMG request files.
 
